@@ -1,6 +1,11 @@
-export const statuses = ['Pending review', 'Approved', 'Draft', 'Changes requested'] as const;
+// Ordered by how soon a reviewer needs to act. The list groups and filters follow this order.
+export const statuses = ['Pending review', 'Changes requested', 'Draft', 'Approved'] as const;
+
+// Highest first. Rows inside each group follow this order.
+export const priorities = ['High', 'Medium', 'Low'] as const;
 
 export type Status = (typeof statuses)[number];
+export type Priority = (typeof priorities)[number];
 export type Decision = Extract<Status, 'Approved' | 'Changes requested'>;
 
 export interface Comment {
@@ -23,7 +28,7 @@ export interface Release {
   area: string;
   description: string;
   context: string;
-  priority: 'High' | 'Medium' | 'Low';
+  priority: Priority;
   status: Status;
   reviewDate: string;
   preview: Preview;

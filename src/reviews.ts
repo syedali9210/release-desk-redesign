@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { priorities } from './releases';
 import type { Comment, Decision, Release } from './releases';
 
 const storageKey = 'release-desk-reviews-v1';
@@ -7,7 +8,7 @@ interface Review extends Comment {
   decision: Decision;
 }
 
-type Reviews = Record<string, Review[]>;
+export type Reviews = Record<string, Review[]>;
 
 function readReviews(): Reviews {
   try {
@@ -64,10 +65,29 @@ export function recordReview(releaseId: string, decision: Decision, text: string
   saveReviews({ ...reviews, [releaseId]: [...earlier, review] });
 }
 
+export function undoLastReview(releaseId: string) {
+  const { [releaseId]: history = [], ...others } = reviews;
+  const earlier = history.slice(0, -1);
+  saveReviews(earlier.length > 0 ? { ...others, [releaseId]: earlier } : others);
+}
+
 export function resetReviews() {
   saveReviews({});
 }
 
 export function currentStatus(release: Release, reviews: Reviews) {
   return reviews[release.id]?.at(-1)?.decision ?? release.status;
+}
+
+/** Highest priority first, then the earliest review date. */
+export function sortByPriority(items: Release[]) {
+  return [...items].sort((a, b) =>
+    priorities.indexOf(a.priority) - priorities.indexOf(b.priority)
+    || a.reviewDate.localeCompare(b.reviewDate));
+}
+
+/** The release nearest the top of the list that still needs a decision, other than this one. */
+export function nextPending(release: Release, all: Release[], reviews: Reviews) {
+  return sortByPriority(all)
+    .find((item) => item.id !== release.id && currentStatus(item, reviews) === 'Pending review');
 }
